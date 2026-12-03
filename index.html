@@ -1426,7 +1426,7 @@
       <div class="tnc-section">
         <div class="tnc-section-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> Location access</div>
         <div class="tnc-section-body">
-          This is the <strong>warehouse</strong> app. It clocks you in automatically when you're within <strong>100 m</strong> of the warehouse, and clocks you out automatically when you go more than <strong>500 m</strong> away. You can't clock in from anywhere else. When asked, please <strong>allow location</strong>, and open this app when you arrive at work.
+          This is the <strong>warehouse</strong> app. You can only tap <strong>Clock in</strong> when you're within <strong>100 m</strong> of the warehouse, and clocks you out automatically when you go more than <strong>500 m</strong> away. You can't clock in from anywhere else. When asked, please <strong>allow location</strong>, and open this app when you arrive at work to clock in.
         </div>
       </div>
 
@@ -1497,7 +1497,7 @@
 
   <div class="ci2-scroll">
     <h1 class="ci2-greet">Good <span id="greeting-time">morning</span><span id="ci-greet-name"></span></h1>
-    <p class="ci2-lead">Arrive at the warehouse and you'll be clocked in automatically.</p>
+    <p class="ci2-lead">Arrive at the warehouse, then tap Clock in to start your shift.</p>
 
     <!-- Returning employee (shown when credentials are saved) -->
     <div id="returning-banner" class="ci2-who" style="display:none;">
@@ -1543,7 +1543,7 @@
           <a class="geo-dir-btn" id="geo-dir-apple" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Apple Maps</a>
         </div>
       </div>
-      <div class="ci2-muted ci2-small" id="geo-hint">You'll be clocked in automatically once you're within 100 m of the warehouse. Keep this app open when you arrive.</div>
+      <div class="ci2-muted ci2-small" id="geo-hint">The Clock in button unlocks once you're within 100 m of the warehouse. You can't clock in from anywhere else.</div>
     </div>
 
     <div class="ci2-steps">
@@ -1810,7 +1810,7 @@
 
       <div style="background:rgba(216,182,90,0.08);border-left:3px solid #d8b65a;border-radius:0 8px 8px 0;padding:12px 14px;">
         <div style="color:#d8b65a;font-weight:600;font-size:13px;margin-bottom:4px;">🏭 Automatic Clock In &amp; Out</div>
-        <strong style="color:var(--white);">Open this app when you arrive at the warehouse.</strong> Once you're within <strong style="color:var(--white);">100 m</strong> you're clocked in automatically — you can't clock in from anywhere else. When you go more than <strong style="color:var(--white);">500 m</strong> away you're clocked out automatically. You can also tap <strong style="color:var(--white);">Clock out</strong> yourself at any time. Phones pause apps in the background, so if the app was closed when you left, your clock-out is recorded the next time you open it — your manager will check it.
+        <strong style="color:var(--white);">Open this app when you arrive at the warehouse and tap Clock in.</strong> The button only works within <strong style="color:var(--white);">100 m</strong> of the warehouse — you can't clock in from anywhere else. When you go more than <strong style="color:var(--white);">500 m</strong> away you're clocked out automatically. You can also tap <strong style="color:var(--white);">Clock out</strong> yourself at any time. Phones pause apps in the background, so if the app was closed when you left, your clock-out is recorded the next time you open it — your manager will check it.
       </div>
 
       <div style="display:none;">
@@ -2543,11 +2543,11 @@ function checkReady() {
   if (state.screen === 'clockin') geoRenderClockIn();
   const inZone = geoInClockInZone();
   const btn = document.getElementById('btn-ci');
+  if (typeof ciVerifying !== 'undefined' && ciVerifying) return;
   btn.disabled = !(n && i && inZone);
   btn.textContent = !inZone ? `Get within ${CLOCK_IN_RADIUS_M} m to clock in`
                   : !(n && i) ? 'Enter your name and ID to clock in'
                   : 'Clock in';
-  if (n && i && inZone) setTimeout(geoMaybeAutoClockIn, 0);
   const gn = document.getElementById('ci-greet-name');
   if (gn) gn.textContent = n ? ', ' + String(n).split(' ')[0] : '';
   const av = document.getElementById('ci-avatar');
@@ -3033,7 +3033,7 @@ function clockIn() {
   if (!state.clockInFix || Date.now() - new Date(state.clockInFix.ts).getTime() > GEO_FIX_MAX_AGE_MS) { showToast(`You must be within ${CLOCK_IN_RADIUS_M} m of the warehouse`); return; }
   const ciDist = geoDistanceTo(state.clockInFix);
   if (ciDist > CLOCK_IN_RADIUS_M || state.clockInFix.accuracy > MAX_ACCURACY_CLOCK_IN_M) { showToast(`You must be within ${CLOCK_IN_RADIUS_M} m of the warehouse`); return; }
-  const clockInMethod = state._ciMethod || 'Geofence';
+  const clockInMethod = state._ciMethod || 'Button (within ' + CLOCK_IN_RADIUS_M + ' m)';
   state.site = { name: WAREHOUSE.name, street: WAREHOUSE.address, source: 'Warehouse geofence (' + Math.round(ciDist) + ' m)' };
   document.getElementById('job-address').value = WAREHOUSE.name;
   state.gps.lat = state.clockInFix.lat; state.gps.lng = state.clockInFix.lng;
@@ -3102,7 +3102,7 @@ function clockIn() {
   geoOutSince = null;
   saveState();
   geoRenderWorking(ciDist);
-  showToast(clockInMethod === 'Geofence' ? '✓ You\'re at the warehouse — clocked in' : '✓ Clocked in');
+  showToast('✓ Clocked in at the warehouse');
 }
 
 // ══════════════════════════════════════════
@@ -3971,13 +3971,37 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ── Clock-in: one button; a fresh location is required every time ──
+let ciVerifying = false;
 function beginClockIn() {
-  // Manual tap — still only allowed inside the 100 m zone (button is disabled otherwise)
-  if (document.getElementById('btn-ci').disabled) return;
-  if (!geoInClockInZone()) { showToast(`You must be within ${CLOCK_IN_RADIUS_M} m of the warehouse`); return; }
-  state.clockInFix = geoLastFix;
-  state._ciMethod = 'Geofence (tapped)';
-  clockIn();
+  // Clock-in is by button only, and only inside the 100 m zone.
+  // The location is re-checked at the moment of tapping (live fix under 10 s old, or a new one).
+  const btn = document.getElementById('btn-ci');
+  if (btn.disabled || ciVerifying) return;
+  if (!navigator.geolocation) { showToast('Location is required to clock in'); return; }
+  ciVerifying = true;
+  btn.disabled = true;
+  btn.textContent = 'Checking your location…';
+  const done = () => { ciVerifying = false; checkReady(); };
+  const verify = fix => {
+    const d = geoDistanceTo(fix);
+    if (d > CLOCK_IN_RADIUS_M) { showToast(`You're ${geoFmt(d)} away — you must be within ${CLOCK_IN_RADIUS_M} m of the warehouse`); done(); return; }
+    if (fix.accuracy > MAX_ACCURACY_CLOCK_IN_M) { showToast(`GPS too weak (±${fix.accuracy} m) — step near a door or window and try again`); done(); return; }
+    state.clockInFix = fix;
+    state._ciMethod = 'Button (within ' + CLOCK_IN_RADIUS_M + ' m)';
+    ciVerifying = false;
+    clockIn();
+    if (state.screen !== 'working') checkReady();
+  };
+  // The live GPS watch keeps geoLastFix current; if it's under 10 s old, verify against it straight away
+  if (geoLastFix && Date.now() - new Date(geoLastFix.ts).getTime() <= 10000) { verify(geoLastFix); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const fix = geoFromPos(pos);
+    geoLastFix = fix; geoLastErr = null;
+    verify(fix);
+  }, err => {
+    showToast(err && err.code === 1 ? 'Location is off — allow location to clock in' : 'Couldn\'t get your location — try again');
+    done();
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 });
 }
 
 // ══════════════════════════════════════════
@@ -4228,7 +4252,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // ══════════════════════════════════════════
 //  WAREHOUSE GEOFENCE ENGINE
-//  • Within 100 m (with a reasonably accurate fix) → clocked in automatically
+//  • Clock-in by button only, and only within 100 m (fresh GPS fix checked on tap)
 //  • 500 m+ away for 15 s → clocked out automatically
 //  • Manual clock-out still available any time
 //  Runs while the app is open. Phones pause web apps in the background,
@@ -4309,7 +4333,6 @@ function geoHandleFix(fix) {
   } else {
     geoRenderClockIn();
     if (state.screen === 'clockin') checkReady();      // refreshes button + triggers auto clock-in
-    else if (state.screen === 'clockedout') geoMaybeAutoClockIn();
   }
 }
 
@@ -4372,9 +4395,8 @@ function geoRenderClockIn() {
   const creds = state._savedCreds;
   const hasDetails = creds || (document.getElementById('emp-name').value.trim() && document.getElementById('emp-id').value.trim());
   if (d <= CLOCK_IN_RADIUS_M && f.accuracy > MAX_ACCURACY_CLOCK_IN_M) setSt(`GPS is too weak right now (±${f.accuracy} m). Step near a door or window for a moment.`, '');
-  else if (inZone && !geoIsArmed()) setSt('You clocked out here. Tap Clock in to start a new shift.', 'ok');
   else if (inZone && !hasDetails) setSt('You\'re at the warehouse — enter your name and ID to clock in.', 'ok');
-  else if (inZone) setSt('You\'re at the warehouse — clocking you in…', 'ok');
+  else if (inZone) setSt('You\'re at the warehouse — tap Clock in to start your shift.', 'ok');
   else { st.className = 'geo-status'; st.textContent = `Away from the warehouse · clock-in unlocks within ${CLOCK_IN_RADIUS_M} m`; }
 }
 
@@ -5123,7 +5145,7 @@ const APP_UPDATES = [
     title: 'Warehouse Clock-In 🏭',
     isNew: true,
     features: [
-      { icon: '📍', text: 'Clocked in automatically when you\'re within 100 m of the warehouse', badge: true },
+      { icon: '📍', text: 'Tap Clock in when you arrive — it only works within 100 m of the warehouse', badge: true },
       { icon: '🚶', text: 'Clocked out automatically when you go more than 500 m away — or tap Clock out yourself', badge: true },
       { icon: '⬛', text: 'New black theme so you can tell the warehouse app apart from the field app' },
     ]
